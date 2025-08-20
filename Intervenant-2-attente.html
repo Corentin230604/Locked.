@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lancement de la Room</title>
+<style>
+  body, html {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: #f2f2f7;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 30px;
+    background-color: #ffffff;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+  }
+
+  header h1 {
+    font-size: 18px;
+    font-weight: 500;
+    margin: 0;
+  }
+
+  header button {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 12px;
+    background-color: #e5e5ea;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background 0.2s;
+  }
+
+  header button:hover {
+    background-color: #d1d1d6;
+  }
+
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 25px 20px;
+    overflow-y: auto;
+  }
+
+  /* Participant List */
+  .participants-info {
+    font-size: 16px;
+    margin-bottom: 10px;
+    color: #3c3c43;
+  }
+
+  .participants-container {
+    width: 100%;
+    max-width: 1000px;
+    background: #ffffff;
+    border-radius: 20px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+    padding: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 30px;
+  }
+
+  .participant {
+    flex: 0 1 auto;
+    border-radius: 15px;
+    background-color: #f2f2f7;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: all 0.2s;
+    max-width: calc(20% - 15px);
+    text-align: center;
+    padding: 12px 20px 12px 12px;
+    position: relative;
+    font-weight: 500;
+    color: #1c1c1e;
+  }
+
+  .participant.single {
+    flex: 0 1 auto;
+    max-width: auto;
+    margin-left: 0;
+  }
+
+  .participant:hover {
+    background-color: #e5e5ea;
+  }
+
+  .participant.highlight {
+    background-color: #d6f0ff;
+  }
+
+  .exclude-btn {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: #ff3b30;
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 16px;
+    height: 16px;
+    font-size: 10px;
+    cursor: pointer;
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    opacity: 0;
+    transition: opacity 0.2s;
+    padding: 0;
+    z-index: 10;
+  }
+
+  .participant:hover .exclude-btn {
+    opacity: 1;
+  }
+
+  /* Launch Button */
+  .launch-button {
+    padding: 14px 28px;
+    font-size: 16px;
+    cursor: pointer;
+    background-color: #007aff;
+    color: white;
+    border: none;
+    border-radius: 20px;
+    transition: background 0.2s;
+    font-weight: 600;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+  }
+
+  .launch-button:hover {
+    background-color: #0063d1;
+  }
+
+  /* Search box */
+  .search-box {
+    margin-bottom: 20px;
+    width: 100%;
+    max-width: 1000px;
+  }
+
+  .search-box input {
+    width: 100%;
+    padding: 10px 15px;
+    border-radius: 15px;
+    border: 1px solid #ccc;
+    font-size: 14px;
+    background-color: #f2f2f7;
+    outline: none;
+  }
+
+  .search-box input:focus {
+    border-color: #007aff;
+    box-shadow: 0 0 0 2px rgba(0,122,255,0.2);
+  }
+
+  /* Modal settings */
+  .modal {
+    display: none;
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.35);
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+
+  .modal.show {
+    display: flex;
+    opacity: 1;
+  }
+
+  .modal-content {
+    background: #fff;
+    padding: 30px;
+    border-radius: 20px;
+    width: 480px;
+    max-width: 90%;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    transform: translateY(-20px);
+    transition: transform 0.3s ease;
+  }
+
+  .modal.show .modal-content {
+    transform: translateY(0);
+  }
+
+  .modal-content h2 {
+    margin-top: 0;
+    font-weight: 600;
+    font-size: 22px;
+    color: #1c1c1e;
+  }
+
+  .modal-content label {
+    font-size: 15px;
+    color: #3c3c43;
+  }
+
+  .modal-content select,
+  .modal-content input {
+    margin-top: 5px;
+    padding: 10px 12px;
+    border-radius: 15px;
+    border: 1px solid #ccc;
+    font-size: 14px;
+    width: 100%;
+    background-color: #f2f2f7;
+    outline: none;
+  }
+
+  .modal-content .drop-area {
+    margin-top: 10px;
+    padding: 25px;
+    border: 2px dashed #ccc;
+    border-radius: 15px;
+    text-align: center;
+    color: #8e8e93;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .modal-content .drop-area.dragover {
+    background-color: #e5e5ea;
+  }
+
+  .modal-content button {
+    margin-top: 20px;
+    padding: 12px;
+    border-radius: 20px;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+    background-color: #007aff;
+    color: white;
+    font-weight: 600;
+  }
+
+  .exam-options {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .exam-select-type {
+    display: flex;
+    gap: 12px;
+    margin-top: 5px;
+  }
+
+  .exam-select-type button {
+    flex: 1;
+    padding: 10px;
+    font-size: 14px;
+    border-radius: 15px;
+    border: 1px solid #007aff;
+    background: #fff;
+    color: #007aff;
+    cursor: pointer;
+    transition: 0.2s;
+    font-weight: 500;
+  }
+
+  .exam-select-type button.active {
+    background-color: #007aff;
+    color: #fff;
+  }
+
+  .notification {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: #007aff;
+    color: white;
+    padding: 14px 22px;
+    border-radius: 20px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    font-weight: 500;
+  }
+
+  .notification.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <button id="settingsBtn">Paramètres</button>
+  <h1><i><bold>Locked.</bold></i></h1>
+  <h1>Analyse financière - 2h</h1>
+</header>
+
+<main>
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="Rechercher un participant...">
+  </div>
+
+  <div class="participants-info">
+    <span id="queueCount">Participants en file d'attente: 0</span>
+  </div>
+
+  <div class="participants-container" id="participantList"></div>
+
+  <button class="launch-button" id="launchBtn">Lancer la Room</button>
+</main>
+
+<div class="modal" id="settingsModal">
+  <div class="modal-content">
+    <h2>Paramètres de la Room</h2>
+
+    <label for="roomType">Type de Room</label>
+    <select id="roomType">
+      <option value="class">Class Room</option>
+      <option value="exam">Exam Room</option>
+    </select>
+
+    <div class="exam-options" id="examOptions">
+      <div class="exam-select-type">
+        <button id="presetBtn" class="active">Prédéfini</button>
+        <button id="defineBtn">Définir</button>
+      </div>
+
+      <div id="presetOptions">
+        <label>Exam Préset</label>
+        <select id="examPreset">
+          <option value="exam1">Exam 1</option>
+          <option value="exam2">Exam 2</option>
+        </select>
+      </div>
+
+      <div id="defineOptions" style="display:none;">
+        <label>Durée (hh:mm)</label>
+        <input type="time" id="examTime">
+
+        <label>Ou Heure limite</label>
+        <input type="time" id="examEndTime">
+      </div>
+    </div>
+
+    <label>Ajouter des dossiers</label>
+    <div class="drop-area" id="dropArea">Glissez vos fichiers ici ou cliquez pour ajouter</div>
+
+    <button id="closeModal">Enregistrer et fermer</button>
+  </div>
+</div>
+
+<div class="notification" id="notification">Notification</div>
+
+<script>
+  let participants = ['Alice','Bob','Charlie','David','Eva','Frank','Grace','Hugo','Iris'];
+  const participantList = document.getElementById('participantList');
+  const queueCount = document.getElementById('queueCount');
+
+  function renderParticipants(search='') {
+    participantList.innerHTML = '';
+    queueCount.textContent = `Participants en file d'attente: ${participants.length}`;
+
+    let sorted = [...participants];
+    if(search) {
+      sorted = participants.filter(p => p.toLowerCase().includes(search.toLowerCase()));
+      let others = participants.filter(p => !p.toLowerCase().includes(search.toLowerCase()));
+      sorted = [...sorted, ...others];
+    }
+
+    sorted.forEach((p, i) => {
+      const div = document.createElement('div');
+      div.className = 'participant';
+      if(sorted.length <= 5) div.classList.add('single');
+      if(search && p.toLowerCase().includes(search.toLowerCase())) div.classList.add('highlight');
+      div.textContent = p;
+
+      const btn = document.createElement('button');
+      btn.textContent = 'x';
+      btn.className = 'exclude-btn';
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        participants = participants.filter(name => name !== p);
+        renderParticipants(search);
+      };
+
+      div.appendChild(btn);
+      div.onclick = () => {
+        div.classList.toggle('active');
+      };
+
+      participantList.appendChild(div);
+    });
+  }
+
+  renderParticipants();
+
+  document.getElementById('searchInput').addEventListener('input', e => {
+    renderParticipants(e.target.value);
+  });
+
+  // Modal logic
+  const modal = document.getElementById('settingsModal');
+  const settingsBtn = document.getElementById('settingsBtn');
+  const closeModalBtn = document.getElementById('closeModal');
+  const roomTypeSelect = document.getElementById('roomType');
+  const examOptions = document.getElementById('examOptions');
+  const presetBtn = document.getElementById('presetBtn');
+  const defineBtn = document.getElementById('defineBtn');
+  const presetOptions = document.getElementById('presetOptions');
+  const defineOptions = document.getElementById('defineOptions');
+
+  settingsBtn.onclick = () => modal.classList.add('show');
+  closeModalBtn.onclick = () => modal.classList.remove('show');
+
+  roomTypeSelect.addEventListener('change', e => {
+    if(e.target.value === 'exam') examOptions.style.display = 'flex';
+    else examOptions.style.display = 'none';
+  });
+
+  presetBtn.onclick = () => {
+    presetBtn.classList.add('active');
+    defineBtn.classList.remove('active');
+    presetOptions.style.display = 'block';
+    defineOptions.style.display = 'none';
+  };
+
+  defineBtn.onclick = () => {
+    defineBtn.classList.add('active');
+    presetBtn.classList.remove('active');
+    defineOptions.style.display = 'block';
+    presetOptions.style.display = 'none';
+  };
+
+  // Drag and drop
+  const dropArea = document.getElementById('dropArea');
+  dropArea.addEventListener('dragover', e => {
+    e.preventDefault();
+    dropArea.classList.add('dragover');
+  });
+  dropArea.addEventListener('dragleave', e => dropArea.classList.remove('dragover'));
+  dropArea.addEventListener('drop', e => {
+    e.preventDefault();
+    dropArea.classList.remove('dragover');
+    showNotification(`${e.dataTransfer.files.length} fichier(s) ajouté(s)`);
+  });
+  dropArea.addEventListener('click', () => showNotification('Sélection de fichiers activée'));
+
+  document.getElementById('launchBtn').addEventListener('click', function() {
+  const confirmed = confirm("Voulez-vous vraiment lancer la room ?");
+  if (confirmed) {
+    window.location.href = "Intervenant-3-room.html"; // page vers laquelle rediriger
+  }
+});
+</script>
+
+</body>
+</html>

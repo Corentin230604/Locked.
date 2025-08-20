@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Room Intervenant</title>
+<style>
+  body, html {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: #f2f2f7;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 30px;
+    background-color: #ffffff;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    position: relative;
+  }
+
+  header h1 {
+    font-size: 20px;
+    font-weight: 600;
+    margin: 0;
+  }
+
+  .header-buttons {
+    display: flex;
+    gap: 12px;
+  }
+
+  .header-buttons button {
+    padding: 8px 12px;
+    border: none;
+    border-radius: 12px;
+    background-color: #e5e5ea;
+    cursor: pointer;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    position: relative;
+    transition: background 0.2s;
+  }
+
+  .header-buttons button:hover {
+    background-color: #d1d1d6;
+  }
+
+  .header-buttons .waiting-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background: #ff3b30;
+    color: white;
+    width: 18px;
+    height: 18px;
+    font-size: 12px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  main {
+    flex: 1;
+    display: flex;
+    gap: 20px;
+    padding: 20px;
+    overflow-y: auto;
+    transition: background 0.3s;
+  }
+
+  .panel {
+    flex: 1;
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 5px 25px rgba(0,0,0,0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    transition: background 0.3s;
+  }
+
+  .panel h2 {
+    margin: 0 0 10px 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: #1c1c1e;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .participants-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .participant {
+    background: #f0f0f5;
+    border-radius: 20px;
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: default;
+    min-width: 120px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #1c1c1e;
+    position: relative;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    transition: transform 0.2s, background 0.2s;
+  }
+
+  .participant:hover {
+    transform: translateY(-2px);
+    background: #e0e0eb;
+  }
+
+  .participant .remove {
+    color: #ff3b30;
+    font-weight: bold;
+    margin-left: 8px;
+    cursor: pointer;
+    font-size: 16px;
+  }
+
+  .chat-panel {
+    flex: 1.5;
+    background: #ffffff;
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 5px 25px rgba(0,0,0,0.08);
+    overflow: hidden;
+  }
+
+  .chat-panel h2 {
+    margin: 0;
+    padding: 20px;
+    background: #4f6072;
+    color: white;
+    font-size: 18px;
+    font-weight: 600;
+    border-top-left-radius: 20px;
+    border-top-right-radius: 20px;
+  }
+
+  .chat-feed {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px;
+    background: #f7f7f9;
+  }
+
+  .chat-message {
+    padding: 10px 15px;
+    border-radius: 20px;
+    max-width: 70%;
+    word-wrap: break-word;
+    font-size: 14px;
+    background: #e5e5ea;
+    color: #1c1c1e;
+  }
+
+  .chat-message.admin {
+    background: #007aff;
+    color: white;
+    align-self: flex-end;
+  }
+
+  .chat-input {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 15px 20px;
+    background: #f0f0f5;
+    border-top: 1px solid #d1d1d6;
+  }
+
+  .chat-input select {
+    border-radius: 12px;
+    border: 1px solid #ccc;
+    padding: 6px 10px;
+    font-size: 14px;
+    background-color: #ffffff;
+  }
+
+  .chat-input input {
+    flex: 1;
+    padding: 10px 15px;
+    border-radius: 20px;
+    border: 1px solid #ccc;
+    outline: none;
+    font-size: 14px;
+    background-color: #ffffff;
+  }
+
+  .chat-input button {
+    padding: 10px 20px;
+    border-radius: 20px;
+    border: none;
+    background-color: #007aff;
+    color: white;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background 0.2s;
+  }
+
+  .chat-input button:hover {
+    background-color: #005bb5;
+  }
+
+  .notifications-panel {
+    position: fixed;
+    top: 80px;
+    right: 20px;
+    width: 300px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 1000;
+  }
+
+  .notification {
+    background: #007aff;
+    color: white;
+    padding: 12px 16px;
+    border-radius: 15px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    opacity: 0;
+    transform: translateY(-10px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+
+  .notification.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .exam-room main {
+    background-color: #fff3f3;
+  }
+
+  .exam-room .panel {
+    background-color: #ffecec;
+  }
+
+  .exam-room header {
+    background-color: #ffdad6;
+  }
+
+  .waiting-popup {
+    position: fixed;
+    top: 60px;
+    right: 20px;
+    width: 280px;
+    max-height: 400px;
+    background: #f2f2f7;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    overflow-y: auto;
+    padding: 15px;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 1000;
+  }
+
+  .waiting-popup .waiting-participant {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #ffffff;
+    border-radius: 15px;
+    padding: 10px 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  }
+
+  .waiting-popup .waiting-participant button {
+    border: none;
+    background: #007aff;
+    color: white;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    margin-left: 5px;
+    cursor: pointer;
+    font-weight: bold;
+  }
+
+  .waiting-popup .waiting-participant button.reject {
+    background: #ff3b30;
+  }
+
+  .param-container {
+    background: #f7f7f9;
+    padding: 15px;
+    border-radius: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    overflow: hidden;
+  }
+
+  .param-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border: 1px solid #ccc;
+    padding: 10px;
+    border-radius: 10px;
+    background: #fff;
+  }
+
+  .param-buttons {
+    display: flex;
+    justify-content: center; /* centre les boutons horizontalement */
+    gap: 20px;               /* espace entre les boutons */
+    flex-wrap: wrap;
+  }
+
+  .param-buttons button {
+    padding: 12px 20px;      /* plus grand et plus confortable */
+    font-weight: 600;
+    background: #007aff;
+    color: white;
+    border-radius: 25px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    transition: transform 0.2s, background 0.2s;
+  }
+
+  .param-buttons button:hover {
+    background: #005bb5;
+    transform: translateY(-2px);
+  }
+
+  .back-classroom {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #007aff;
+    color: white;
+    padding: 12px 20px;
+    border-radius: 25px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+  }
+
+/* =====================
+   STYLE POUR CLASS ROOM / EXAM ROOM DANS PARTICIPANTS
+===================== */
+.participants-container {
+  margin-top: 20px;
+}
+
+.participants-container .container {
+  width: 100%; /* s'adapte au panel participants */
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* Toggle entre Class & Exam */
+.participants-container .toggle {
+  display: flex;
+  background: #e5e5ea;
+  border-radius: 30px;
+  margin-bottom: 5px;
+  position: relative;
+  overflow: hidden;
+}
+
+.participants-container .toggle div {
+  flex: 1;
+  text-align: center;
+  padding: 10px 0;
+  cursor: pointer;
+  font-weight: 600;
+  z-index: 2;
+  transition: color 0.3s;
+}
+
+.participants-container .toggle .active {
+  color: #fff;
+}
+
+.participants-container .slider-indicator {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background: #007aff;
+  border-radius: 30px;
+  transition: transform 0.4s ease;
+  z-index: 1;
+}
+
+/* Slide entre sections */
+.participants-container .slide-wrapper {
+  display: flex;
+  width: 200%;
+  transition: transform 0.5s ease;
+}
+
+.participants-container .section {
+  width: 50%;
+  padding: 10px;
+}
+
+/* Boxes */
+.participants-container .box {
+  background: #f9f9f9;
+  border-radius: 12px;
+  padding: 15px;
+  margin-bottom: 15px;
+  border: 1px solid #ddd;
+}
+
+.participants-container .box h3 {
+  margin-top: 0;
+  margin-bottom: 10px;
+  font-size: 16px;
+}
+
+.participants-container .options label {
+  display: block;
+  margin-bottom: 6px;
+}
+
+/* Drag & Drop */
+.participants-container .dropzone {
+  border: 2px dashed #aaa;
+  border-radius: 10px;
+  padding: 20px;
+  text-align: center;
+  color: #666;
+  transition: background 0.3s, border-color 0.3s;
+}
+
+.participants-container .dropzone.dragover {
+  border-color: #007aff;
+  background: #f0f8ff;
+}
+
+/* Boutons */
+.participants-container .btn-group {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.participants-container .btn {
+  padding: 10px 16px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background 0.3s;
+}
+
+.participants-container .btn-primary {
+  background: #007aff;
+  color: #fff;
+}
+
+.participants-container .btn-primary:hover {
+  background: #005bb5;
+}
+
+.participants-container .btn-secondary {
+  background: #e5e5ea;
+  color: #1d1d1f;
+}
+
+.participants-container .btn-secondary:hover {
+  background: #d1d1d6;
+}
+
+.participants-container .save-btn {
+  margin-top: 15px;
+  padding: 12px 20px;
+  background: #34c759;
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.participants-container .save-btn:hover {
+  background: #28a745;
+}
+
+/* Form inputs */
+.participants-container .time-inputs,
+.participants-container .define-inputs {
+  display: flex;
+  gap: 15px;
+  margin-top: 10px;
+}
+
+.participants-container .time-inputs label,
+.participants-container .define-inputs label {
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+}
+
+.participants-container .preset-select,
+.participants-container .define-inputs {
+  margin-top: 10px;
+}
+
+.participants-container .hidden {
+  display: none;
+}
+
+/* Message confirmation */
+.participants-container .confirmation {
+  margin-top: 15px;
+  padding: 10px;
+  background: #d1f7d6;
+  color: #065f08;
+  border: 1px solid #28a745;
+  border-radius: 10px;
+  font-weight: 600;
+  display: none;
+}
+/* Style du bouton info */
+#roominfo:hover {
+    background: #e0e0e5;
+    transform: scale(1.1);
+}
+
+/* Style du pop-up */
+.room-popup {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: #fff;
+    padding: 25px 30px;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    text-align: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    z-index: 1000;
+    min-width: 280px;
+    animation: popupFade 0.3s ease-out;
+}
+
+/* Bouton fermer */
+.room-popup button {
+    margin-top: 15px;
+    padding: 8px 20px;
+    border: none;
+    border-radius: 10px;
+    background: #007aff;
+    color: white;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.room-popup button:hover {
+    background: #005bb5;
+}
+
+/* Animation apparition */
+@keyframes popupFade {
+    from {opacity: 0; transform: translate(-50%, -45%);}
+    to {opacity: 1; transform: translate(-50%, -50%);}
+}
+#endroom {
+  background-color: #ff3b30; /* rouge style Apple */
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: background-color 0.3s ease;
+}
+
+#endroom:hover {
+  background-color: #ff1c1c; /* légèrement plus foncé au survol */
+}
+
+
+</style>
+</head>
+<body>
+<header>
+  <h1>Analyse financière</h1>
+  <div class="header-buttons">
+    <button id="modeBtn">Mode Class</button>
+    <button id="roominfo">ⓘ</button>
+    <button id="waitingBtn">File d'attente <span class="waiting-badge" id="waitingCount">0</span></button>
+    <button id="endroom">Clôturer</button>
+  </div>
+</header>
+<main>
+  <div class="panel participants-panel">
+    <h2>Participants</h2>
+    <div class="participants-list" id="participantsList"></div>
+    <div class="participants-container">
+        <div class="container">
+          <!-- Toggle Class Room / Exam Room -->
+          <div class="toggle">
+            <div class="slider-indicator" id="sliderIndicator"></div>
+            <div id="classBtn" class="active">Class Room</div>
+            <div id="examBtn">Exam Room</div>
+          </div>
+      
+          <!-- Conteneur glissant -->
+          <div class="slide-wrapper" id="slider">
+            <!-- CLASS ROOM -->
+            <div id="classRoom" class="section">
+              <div class="box">
+                <h3>Autorisations</h3>
+                <div class="options">
+                  <label><input type="checkbox"> Excel</label>
+                  <label><input type="checkbox"> Word</label>
+                  <label><input type="checkbox"> PDF</label>
+                </div>
+              </div>
+              <div class="box">
+                <h3>Importer des fichiers</h3>
+                <div class="dropzone" id="dropzone">
+                  Glissez-déposez vos fichiers ici
+                </div>
+              </div>
+            </div>
+      
+            <!-- EXAM ROOM -->
+            <div id="examRoom" class="section">
+              <div class="box">
+                <h3>Fonctionnalités</h3>
+                <div class="options">
+                  <label><input type="checkbox"> Excel</label>
+                  <label><input type="checkbox"> Word</label>
+                  <label><input type="checkbox"> PDF</label>
+                </div>
+              </div>
+              <div class="box">
+                <h3>Mode examen</h3>
+                <div class="btn-group">
+                  <button class="btn btn-primary" id="launchBtn">Lancer</button>
+                  <button class="btn btn-secondary" id="programBtn">Programmer</button>
+                </div>
+      
+                <!-- Options programmation -->
+                <div id="programOptions" class="hidden">
+                  <div class="time-inputs">
+                    <label>Début
+                      <input type="time" id="startTime">
+                    </label>
+                  </div>
+      
+                  <div class="btn-group">
+                    <button class="btn btn-primary" id="presetBtn">Preset</button>
+                    <button class="btn btn-primary" id="defineBtn">Définir</button>
+                  </div>
+      
+                  <!-- Choix preset -->
+                  <div id="presetOptions" class="hidden preset-select">
+                    <label>Choisir un preset :
+                      <select>
+                        <option>Exam 1</option>
+                        <option>Exam 2</option>
+                      </select>
+                    </label>
+                  </div>
+      
+                  <!-- Définir fin ou durée -->
+                  <div id="defineOptions" class="hidden define-inputs">
+                    <label>Heure de fin
+                      <input type="time" id="endTime">
+                    </label>
+                    <label>Ou durée (hh:mm)
+                      <input type="time" id="duration" step="60">
+                    </label>
+                  </div>
+      
+                  <button class="save-btn hidden" id="saveBtn">Enregistrer</button>
+                  <div class="confirmation" id="confirmationMsg">✅ Mode examen enregistré avec succès !</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+  </div>
+
+  <div class="chat-panel">
+    <h2>Chat Room</h2>
+    <div class="chat-feed" id="chatFeed"></div>
+    <div class="chat-input">
+      <select id="recipientSelect">
+        <option value="all">All</option>
+      </select>
+      <input type="text" id="chatMessage" placeholder="Tapez votre message...">
+      <button id="sendChat">Envoyer</button>
+    </div>
+  </div>
+</main>
+
+<div class="notifications-panel" id="notificationsPanel"></div>
+
+<div class="waiting-popup" id="waitingPopup"></div>
+
+<script>
+    const roomInfoBtn = document.getElementById('roominfo');
+
+roomInfoBtn.addEventListener('click', () => {
+    const roomId = "2306-0402";       // Remplacer par ta variable réelle
+    const roomPassword = "Locked."; // Remplacer par ta variable réelle
+
+    const popup = document.createElement('div');
+    popup.className = 'room-popup';
+    popup.innerHTML = `
+        <h3>Infos de la room</h3>
+        <p><strong>ID:</strong> ${roomId}</p>
+        <p><strong>Mot de passe:</strong> ${roomPassword}</p>
+        <button id="closePopup">Fermer</button>
+    `;
+
+    document.body.appendChild(popup);
+
+    document.getElementById('closePopup').addEventListener('click', () => {
+        popup.remove();
+    });
+});
+</script>
+
+<script>
+    // ===== Toggle Class/Exam =====
+    const classBtn = document.getElementById("classBtn");
+    const examBtn = document.getElementById("examBtn");
+    const slider = document.getElementById("slider");
+    const sliderIndicator = document.getElementById("sliderIndicator");
+    
+    classBtn.onclick = () => {
+      classBtn.classList.add("active");
+      examBtn.classList.remove("active");
+      slider.style.transform = "translateX(0)";
+      sliderIndicator.style.transform = "translateX(0)";
+    };
+    
+    examBtn.onclick = () => {
+      examBtn.classList.add("active");
+      classBtn.classList.remove("active");
+      slider.style.transform = "translateX(-50%)";
+      sliderIndicator.style.transform = "translateX(100%)";
+    };
+    
+    // ===== Drag & Drop =====
+    const dropzone = document.getElementById("dropzone");
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+    dropzone.addEventListener("dragleave", () => {
+      dropzone.classList.remove("dragover");
+    });
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      alert("Fichiers importés !");
+    });
+    
+    // ===== Exam Room Logic =====
+    const programBtn = document.getElementById("programBtn");
+    const programOptions = document.getElementById("programOptions");
+    const presetBtn = document.getElementById("presetBtn");
+    const defineBtn = document.getElementById("defineBtn");
+    const presetOptions = document.getElementById("presetOptions");
+    const defineOptions = document.getElementById("defineOptions");
+    const saveBtn = document.getElementById("saveBtn");
+    const endTimeInput = document.getElementById("endTime");
+    const durationInput = document.getElementById("duration");
+    const confirmationMsg = document.getElementById("confirmationMsg");
+    
+    programBtn.onclick = () => {
+      programOptions.classList.remove("hidden");
+      programBtn.classList.add("btn-primary");
+      programBtn.classList.remove("btn-secondary");
+      document.getElementById("launchBtn").classList.remove("btn-primary");
+      document.getElementById("launchBtn").classList.add("btn-secondary");
+    };
+    
+    presetBtn.onclick = () => {
+      presetOptions.classList.remove("hidden");
+      defineOptions.classList.add("hidden");
+      saveBtn.classList.remove("hidden");
+    };
+    
+    defineBtn.onclick = () => {
+      defineOptions.classList.remove("hidden");
+      presetOptions.classList.add("hidden");
+      saveBtn.classList.remove("hidden");
+    };
+    
+    endTimeInput.addEventListener("input", () => {
+      if (endTimeInput.value) durationInput.value = "";
+    });
+    
+    durationInput.addEventListener("input", () => {
+      if (durationInput.value) endTimeInput.value = "";
+    });
+    
+    saveBtn.onclick = () => {
+      confirmationMsg.style.display = "block";
+      setTimeout(() => {
+        confirmationMsg.style.display = "none";
+      }, 3000);
+    };
+
+    document.getElementById('endroom').addEventListener('click', function() {
+  const confirmed = confirm("Voulez-vous vraiment clôturer la room ?");
+  if (confirmed) {
+    window.location.href = "Intervenant-4-fin_room.html"; // page vers laquelle rediriger
+  }
+});
+
+    </script>
+    
+
+<script>
+  const participantsList = document.getElementById('participantsList');
+  const chatFeed = document.getElementById('chatFeed');
+  const chatMessage = document.getElementById('chatMessage');
+  const recipientSelect = document.getElementById('recipientSelect');
+  const sendChat = document.getElementById('sendChat');
+  const notificationsPanel = document.getElementById('notificationsPanel');
+  const waitingBtn = document.getElementById('waitingBtn');
+  const waitingPopup = document.getElementById('waitingPopup');
+  const waitingCount = document.getElementById('waitingCount');
+  const modeBtn = document.getElementById('modeBtn');
+  const paramBtn = document.getElementById('paramBtn');
+  const paramContainer = document.getElementById('paramContainer');
+  const backClassroom = document.getElementById('backClassroom');
+  const body = document.body;
+
+  let participants = [];
+  let waitingParticipants = [];
+  let isExamMode = false;
+
+  function updateParticipants() {
+    participantsList.innerHTML = '';
+    recipientSelect.innerHTML = '<option value="all">All</option>';
+    participants.forEach((p, index) => {
+      const div = document.createElement('div');
+      div.className = 'participant';
+      div.textContent = p;
+      const removeBtn = document.createElement('span');
+      removeBtn.className = 'remove';
+      removeBtn.textContent = '×';
+      removeBtn.onclick = () => {
+        participants.splice(index,1);
+        updateParticipants();
+        showNotification(p + ' retiré(e) du room');
+      };
+      div.appendChild(removeBtn);
+      participantsList.appendChild(div);
+
+      const option = document.createElement('option');
+      option.value = p;
+      option.textContent = p;
+      recipientSelect.appendChild(option);
+    });
+  }
+
+  function sendMessage() {
+    const message = chatMessage.value.trim();
+    const recipient = recipientSelect.value;
+    if(!message) return;
+    const div = document.createElement('div');
+    div.className = 'chat-message admin';
+    div.textContent = recipient === 'all' ? 'Vous (à tous) : ' + message : 'Vous (à ' + recipient + ') : ' + message;
+    chatFeed.appendChild(div);
+    chatFeed.scrollTop = chatFeed.scrollHeight;
+    chatMessage.value = '';
+  }
+
+  function showNotification(msg) {
+    const note = document.createElement('div');
+    note.className = 'notification show';
+    note.textContent = msg;
+    notificationsPanel.appendChild(note);
+    setTimeout(()=>{note.classList.remove('show'); note.remove();},3000);
+  }
+
+  function toggleWaitingPopup() {
+    if(waitingPopup.style.display === 'flex') waitingPopup.style.display = 'none';
+    else {
+      renderWaitingPopup();
+      waitingPopup.style.display = 'flex';
+    }
+  }
+
+  function renderWaitingPopup() {
+    waitingPopup.innerHTML = '';
+    waitingParticipants.forEach((p, index)=>{
+      const div = document.createElement('div');
+      div.className = 'waiting-participant';
+      div.textContent = p;
+      const acceptBtn = document.createElement('button');
+      acceptBtn.textContent = '✔';
+      acceptBtn.onclick = ()=>{ participants.push(p); waitingParticipants.splice(index,1); updateParticipants(); updateWaitingBadge(); renderWaitingPopup(); showNotification(p+' accepté(e)'); };
+      const rejectBtn = document.createElement('button');
+      rejectBtn.textContent = '✖';
+      rejectBtn.className = 'reject';
+      rejectBtn.onclick = ()=>{ waitingParticipants.splice(index,1); updateWaitingBadge(); renderWaitingPopup(); showNotification(p+' refusé(e)'); };
+      div.appendChild(acceptBtn);
+      div.appendChild(rejectBtn);
+      waitingPopup.appendChild(div);
+    });
+  }
+
+  function updateWaitingBadge() {
+    waitingCount.textContent = waitingParticipants.length;
+  }
+
+  waitingBtn.onclick = toggleWaitingPopup;
+
+  sendChat.onclick = sendMessage;
+  chatMessage.addEventListener('keypress', e => {if(e.key==='Enter') sendMessage();});
+
+  modeBtn.onclick = () => {
+    isExamMode = !isExamMode;
+    if(isExamMode) {
+      body.classList.add('exam-room');
+      modeBtn.textContent = 'Mode Exam';
+    } else {
+      body.classList.remove('exam-room');
+      modeBtn.textContent = 'Mode Class';
+      backClassroom.style.display = 'none';
+    }
+  };
+
+  // Exemple de participants dans file d'attente
+  waitingParticipants.push('Alice','Bob','Charlie');
+  updateWaitingBadge();
+</script>
+</body>
+</html>

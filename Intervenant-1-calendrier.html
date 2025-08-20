@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Emploi du temps - Intervenant</title>
+
+  <!-- FullCalendar CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", Roboto, sans-serif;
+      margin: 0;
+      background-color: #f5f5f7;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+
+    h1 {
+      font-weight: 600;
+      color: #1d1d1f;
+      margin-bottom: 10px;
+      font-size: 1.6rem;
+    }
+
+    #calendar-container {
+      position: relative;
+      width: 100%;
+      max-width: 950px;
+    }
+
+    #calendar {
+      background: white;
+      border-radius: 16px;
+      padding: 10px;
+      box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.07);
+    }
+
+    #add-room-btn {
+      position: absolute;
+      top: 15px;
+      right: 190px;
+      background-color: #007aff;
+      border: none;
+      color: white;
+      font-size: 13px;
+      font-weight: bold;
+      border-radius: 50%;
+      width: 23px;
+      height: 23px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+      transition: background-color 0.2s ease;
+    }
+    #add-room-btn:hover {
+      background-color: #005fcc;
+    }
+
+    .fc .fc-toolbar {
+      margin-bottom: 8px;
+    }
+
+    .fc .fc-toolbar-title {
+      font-size: 1.1rem;
+      font-weight: 500;
+      color: #1d1d1f;
+    }
+
+    .fc .fc-button {
+      background-color: #f5f5f7;
+      border: none;
+      color: #007aff;
+      font-size: 0.8rem;
+      padding: 5px 8px;
+      border-radius: 8px;
+      font-weight: 500;
+      transition: background-color 0.2s ease;
+    }
+    .fc .fc-button:hover {
+      background-color: #e5e5ea;
+    }
+
+    .fc .fc-daygrid-day-number {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #1d1d1f;
+    }
+
+    .fc-event {
+      border: none;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      padding: 4px 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .join-btn {
+      background-color: #007aff;
+      border: none;
+      color: white;
+      font-weight: 600;
+      border-radius: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease;
+      text-decoration: none;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 6px;
+      font-size: 0.65rem;
+    }
+    .join-btn:hover {
+      background-color: #005fcc;
+    }
+    .join-btn.small {
+      padding: 1px 4px;
+      font-size: 0.55rem;
+    }
+
+    .fc {
+      font-size: 0.8rem;
+    }
+
+    .fc-timegrid-slot.fc-nonworking-hour {
+      background-color: #f0f0f5 !important;
+      opacity: 0.5;
+    }
+
+    .fc-day-sat,
+    .fc-day-sun {
+      background: transparent !important;
+    }
+
+    .fc-day-today {
+      position: relative;
+    }
+    .fc-day-today::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background-color: #007aff;
+      border-radius: 4px 0 0 4px;
+      pointer-events: none;
+    }
+
+    .list-event-container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      font-weight: 600;
+      color: #1d1d1f;
+      font-size: 0.85rem;
+      overflow: hidden;
+      padding: 2px 0;
+    }
+
+    .list-event-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-grow: 1;
+      min-width: 0;
+    }
+
+    /* -------------------------------------------------- */
+    /* MODAL (popup paramètres) — améliorations uniquement */
+    /* -------------------------------------------------- */
+    .modal {
+      position: fixed;
+      z-index: 1000;
+      inset: 0;
+      background-color: rgba(0,0,0,0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0; /* invisible au départ */
+      pointer-events: none; /* bloquer les interactions */
+      transition: opacity 0.25s ease;
+      padding: 16px; /* pour éviter que le contenu touche les bords sur mobile */
+    }
+
+    .modal.show {
+      opacity: 1; /* visible */
+      pointer-events: auto; /* interactions autorisées */
+    }
+
+    .modal-content {
+      background-color: #fff;
+      border-radius: 20px;
+      padding: 24px;
+      width: min(92vw, 680px); /* redimensionné et bien centré */
+      max-width: 680px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+      position: relative;
+      transform: translateY(-30px) scale(0.95);
+      opacity: 0;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+    .modal.show .modal-content {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    .close {
+      position: absolute;
+      top: 15px;
+      right: 20px;
+      font-size: 26px;
+      cursor: pointer;
+      color: #888;
+      transition: color 0.2s;
+    }
+    .close:hover { color: #333; }
+
+    /* ---------------------------- */
+    /* Tabs */
+    /* ---------------------------- */
+    .tabs { display: flex; border-bottom: 1px solid #e5e5e5; margin-bottom: 20px; }
+    .tab {
+      flex: 1;
+      text-align: center;
+      padding: 12px 0;
+      cursor: pointer;
+      font-weight: 500;
+      transition: background-color 0.2s;
+      border-bottom: 3px solid transparent;
+    }
+    .tab.active { border-bottom: 3px solid #007aff; font-weight: 600; color: #007aff; }
+    .tab:hover { background-color: #f5f5f5; }
+
+    .tab-content { 
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      display: block; /* toujours block pour la transition */
+      height: 0; /* caché par défaut */
+      overflow: hidden;
+      max-height: 80vh;   /* limite à 80% de la hauteur de l’écran */
+    overflow-y: auto;   /* active le scroll vertical si le contenu dépasse */
+    }
+    .tab-content.active { 
+      opacity: 1;
+      transform: translateY(0);
+      height: auto;
+     }
+    @keyframes fadeIn { from {opacity: 0;} to {opacity: 1;} }
+
+    /* ---------------------------- */
+    /* Boutons principaux */
+    /* ---------------------------- */
+    .main-buttons { display: flex; gap: 10px; margin-bottom: 20px; }
+    .main-buttons button {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      background-color: #f2f2f7;
+      transition: all 0.2s;
+      font-weight: 500;
+      font-size: 15px;
+    }
+    .main-buttons button:hover { background-color: #e0e0e5; }
+
+    /* ---------------------------- */
+    /* List items */
+    /* ---------------------------- */
+    .list-item {
+      padding: 12px;
+      margin: 6px 0;
+      background-color: #fafafa;
+      border-radius: 12px;
+      cursor: pointer;
+      border: 1px solid #eee;
+      transition: background-color 0.2s;
+    }
+    .list-item:hover { background-color: #f1f1f1; }
+
+    /* ---------------------------- */
+    /* Formulaire */
+    /* ---------------------------- */
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; margin-bottom: 6px; font-weight: 500; }
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid #ddd;
+      font-size: 14px;
+      background-color: #fff;
+    }
+    .checkbox-group { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+    .checkbox-group label { display: flex; align-items: center; gap: 8px; }
+
+    .save-btn {
+      background-color: #007aff;
+      color: white;
+      padding: 12px;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      width: 100%;
+      font-weight: 600;
+      font-size: 15px;
+      transition: background-color 0.2s;
+    }
+    .save-btn:hover { background-color: #005bb5; }
+
+    /* ---------------------------- */
+    /* Multi-select custom (dropdown multichoix) */
+    /* ---------------------------- */
+    .ms { position: relative; }
+    .ms-trigger {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid #ddd;
+      background: #fff;
+      font-size: 14px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ms-trigger .placeholder { color: #888; }
+    .ms-trigger::after {
+      content: "\25BE"; /* chevron */
+      font-size: 14px;
+    }
+    .ms-panel {
+      position: absolute;
+      z-index: 1001;
+      left: 0; right: 0;
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      margin-top: 6px;
+      padding: 8px;
+      max-height: 220px;
+      overflow: auto;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.12);
+      display: none;
+    }
+    .ms.open .ms-panel { display: block; }
+    .ms-option { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; }
+    .ms-option:hover { background: #f5f5f7; }
+    .ms-values { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ms-tag { background: #f2f2f7; border-radius: 9999px; padding: 2px 8px; font-size: 12px; }
+  </style>
+</head>
+<body>
+
+  <h1>Emploi du temps Locked <button onclick="window.location.href='index.html'">Sign out</button></h1>
+  <div id="calendar-container">
+    <button id="add-room-btn" title="Paramètres">⚙️</button>
+    <div id="calendar"></div>
+  </div>
+
+  <!-- Pop up --> 
+  <div id="settingsModal" class="modal">
+    <div class="modal-content">
+      <span class="close">&times;</span>
+  
+      <div class="tabs">
+        <div class="tab active" data-tab="classroom">Class Room</div>
+        <div class="tab" data-tab="examroom">Exam Room</div>
+      </div>
+  
+      <!-- Class room -->
+      <div id="classroom" class="tab-content active">
+        <div class="main-buttons">
+          <button id="roomBtn">Voir Rooms</button>
+          <button id="createRoomBtn">Créer</button>
+        </div>
+  
+        <div id="roomList" style="display:none;">
+          <div class="list-item" data-info="Room: Analyse financière, Classes: B1,B2">Analyse financière</div>
+          <div class="list-item" data-info="Room: Management, Classes: B3,Master">Management</div>
+          <div id="roomDetails" style="margin-top:10px; font-style:italic; color:#555;"></div>
+        </div>
+  
+        <div id="createRoomForm" style="display:none;">
+          <div class="form-group">
+            <label>Titre de la room</label>
+            <!-- Sélection multichoix au lieu du champ ouvert -->
+            <div class="ms" data-name="roomTitles">
+              <button type="button" class="ms-trigger" aria-haspopup="listbox" aria-expanded="false">
+                <span class="placeholder">Sélectionner…</span>
+                <span class="ms-values"></span>
+              </button>
+              <div class="ms-panel" role="listbox" aria-multiselectable="true">
+                <label class="ms-option"><input type="checkbox" value="Analyse financière">Analyse financière</label>
+                <label class="ms-option"><input type="checkbox" value="Management">Management</label>
+                <label class="ms-option"><input type="checkbox" value="Marketing Digital">Marketing Digital</label>
+                <label class="ms-option"><input type="checkbox" value="Statistiques">Statistiques</label>
+                <label class="ms-option"><input type="checkbox" value="Comptabilité">Comptabilité</label>
+                <label class="ms-option"><input type="checkbox" value="Économie">Économie</label>
+              </div>
+              <input type="hidden" name="roomTitles" value="">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Classe associée</label>
+            <!-- Sélection multichoix -->
+            <div class="ms" data-name="classes">
+              <button type="button" class="ms-trigger" aria-haspopup="listbox" aria-expanded="false">
+                <span class="placeholder">Sélectionner…</span>
+                <span class="ms-values"></span>
+              </button>
+              <div class="ms-panel" role="listbox" aria-multiselectable="true">
+                <label class="ms-option"><input type="checkbox" value="B1">B1</label>
+                <label class="ms-option"><input type="checkbox" value="B2">B2</label>
+                <label class="ms-option"><input type="checkbox" value="B3">B3</label>
+                <label class="ms-option"><input type="checkbox" value="Master">Master</label>
+              </div>
+              <input type="hidden" name="classes" value="">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Fichier associé</label>
+            <input type="file">
+          </div>
+          <div class="form-group">
+            <label>Autorisations</label>
+            <!-- Sélection multichoix -->
+            <div class="ms" data-name="permissions">
+              <button type="button" class="ms-trigger" aria-haspopup="listbox" aria-expanded="false">
+                <span class="placeholder">Sélectionner…</span>
+                <span class="ms-values"></span>
+              </button>
+              <div class="ms-panel" role="listbox" aria-multiselectable="true">
+                <label class="ms-option"><input type="checkbox" value="Excel">Excel</label>
+                <label class="ms-option"><input type="checkbox" value="Word">Word</label>
+                <label class="ms-option"><input type="checkbox" value="Internet">Internet</label>
+              </div>
+              <input type="hidden" name="permissions" value="">
+            </div>
+          </div>
+          <button class="save-btn">Sauvegarder</button>
+        </div>
+      </div>
+  
+      <!-- Exam room -->
+      <div id="examroom" class="tab-content">
+        <div class="main-buttons">
+          <button id="examBtn">Voir Exams</button>
+          <button id="createExamBtn">Créer</button>
+        </div>
+  
+        <div id="examList" style="display:none;">
+          <div class="list-item" data-info="Exam 30 min">Exam 30 min</div>
+          <div class="list-item" data-info="Exam 1h">Exam 1h</div>
+          <div id="examDetails" style="margin-top:10px; font-style:italic; color:#555;"></div>
+        </div>
+  
+        <div id="createExamForm" style="display:none;">
+          <div class="form-group">
+            <label>Titre de l'exam room</label>
+            <input type="text" placeholder="Nom de l'exam">
+          </div>
+          <div class="form-group">
+            <label>Durée de l'examen</label>
+            <input type="time" step="60">
+          </div>
+          <div class="form-group">
+            <label>Fichier associé</label>
+            <input type="file">
+          </div>
+          <div class="form-group">
+              <label>Autorisations</label>
+              <!-- Sélection multichoix (exam) -->
+              <div class="ms" data-name="exam-permissions">
+                <button type="button" class="ms-trigger" aria-haspopup="listbox" aria-expanded="false">
+                  <span class="placeholder">Sélectionner…</span>
+                  <span class="ms-values"></span>
+                </button>
+                <div class="ms-panel" role="listbox" aria-multiselectable="true">
+                  <label class="ms-option"><input type="checkbox" value="Excel">Excel</label>
+                  <label class="ms-option"><input type="checkbox" value="Word">Word</label>
+                  <label class="ms-option"><input type="checkbox" value="Internet">Internet</label>
+                </div>
+                <input type="hidden" name="exam-permissions" value="">
+              </div>
+            </div>
+            <button class="save-btn">Sauvegarder</button>
+          </div>
+        </div>
+    
+      </div>
+    </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js"></script>
+
+  <script>
+    /* ---------------------------- */
+    /* Script pour ouvrir/fermer modal et gérer tabs et listes */
+    /* ---------------------------- */
+  
+    const modal = document.getElementById("settingsModal");
+    const settingsBtn = document.getElementById("add-room-btn");
+    const closeBtn = document.querySelector(".close");
+  
+    // Ouvrir le modal
+    settingsBtn.onclick = () => {
+      modal.classList.add("show");
+    };
+  
+    // Fermer le modal
+    closeBtn.onclick = () => {
+      modal.classList.remove("show");
+      // fermer tous les panels ouverts du multiselect si besoin
+      document.querySelectorAll('.ms.open').forEach(el => el.classList.remove('open'));
+    };
+  
+    // Fermer si clic à l'extérieur
+    window.onclick = (e) => { 
+      if (e.target === modal) { 
+        modal.classList.remove("show"); 
+        document.querySelectorAll('.ms.open').forEach(el => el.classList.remove('open'));
+      } 
+    };
+  
+    // Gestion des tabs
+    const tabs = document.querySelectorAll(".tab");
+    const tabContents = document.querySelectorAll(".tab-content");
+  
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        tabs.forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        tabContents.forEach(c => c.classList.remove("active"));
+        document.getElementById(tab.dataset.tab).classList.add("active");
+      });
+    });
+  
+    // Class Room buttons
+    const roomBtn = document.getElementById("roomBtn");
+    const createRoomBtn = document.getElementById("createRoomBtn");
+    const roomList = document.getElementById("roomList");
+    const createRoomForm = document.getElementById("createRoomForm");
+    const roomItems = roomList.querySelectorAll(".list-item");
+    const roomDetails = document.getElementById("roomDetails");
+  
+    roomBtn.onclick = () => {
+      roomList.style.display = "block";
+      createRoomForm.style.display = "none";
+    };
+    createRoomBtn.onclick = () => {
+      createRoomForm.style.display = "block";
+      roomList.style.display = "none";
+    };
+    roomItems.forEach(item => {
+      item.onclick = () => { roomDetails.textContent = item.dataset.info; };
+    });
+  
+    // Exam Room buttons
+    const examBtn = document.getElementById("examBtn");
+    const createExamBtn = document.getElementById("createExamBtn");
+    const examList = document.getElementById("examList");
+    const createExamForm = document.getElementById("createExamForm");
+    const examItems = examList.querySelectorAll(".list-item");
+    const examDetails = document.getElementById("examDetails");
+  
+    examBtn.onclick = () => {
+      examList.style.display = "block";
+      createExamForm.style.display = "none";
+    };
+    createExamBtn.onclick = () => {
+      createExamForm.style.display = "block";
+      examList.style.display = "none";
+    };
+    examItems.forEach(item => {
+      item.onclick = () => { examDetails.textContent = item.dataset.info; };
+    });
+
+    // Sélectionne le pop-up
+    const popup = document.querySelector('.tab-content');
+
+    // Sélectionne toutes les listes déroulantes multi-choix dans le pop-up
+    const multiSelects = popup.querySelectorAll('.multi-select');
+
+    multiSelects.forEach(select => {
+      select.addEventListener('blur', () => {
+        // Quand la liste déroulante se ferme (perd le focus), on remet le scroll en haut
+        popup.scrollTop = 0;
+      });
+    });
+
+
+    /* ---------------------------- */
+    /* Multi-select logic (dropdowns) */
+    /* ---------------------------- */
+    function closeAllMultiselects(except) {
+      document.querySelectorAll('#settingsModal .ms.open').forEach(el => {
+        if (el !== except) el.classList.remove('open');
+      });
+    }
+
+    function initMultiselect(ms) {
+      const trigger = ms.querySelector('.ms-trigger');
+      const panel = ms.querySelector('.ms-panel');
+      const valuesBox = ms.querySelector('.ms-values');
+      const placeholder = ms.querySelector('.placeholder');
+      const hidden = ms.querySelector('input[type="hidden"]');
+
+      function sync() {
+        const checked = panel.querySelectorAll('input[type="checkbox"]:checked');
+        const labels = Array.from(checked).map(i => i.parentElement.textContent.trim());
+        const values = Array.from(checked).map(i => i.value);
+        hidden.value = values.join(',');
+
+        valuesBox.innerHTML = '';
+        if (labels.length === 0) {
+          placeholder.style.display = '';
+        } else {
+          placeholder.style.display = 'none';
+          const toShow = labels.slice(0, 2);
+          toShow.forEach(l => {
+            const tag = document.createElement('span');
+            tag.className = 'ms-tag';
+            tag.textContent = l;
+            valuesBox.appendChild(tag);
+          });
+          if (labels.length > 2) {
+            const more = document.createElement('span');
+            more.className = 'ms-tag';
+            more.textContent = `+${labels.length - 2}`;
+            valuesBox.appendChild(more);
+          }
+        }
+      }
+
+      trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = !ms.classList.contains('open');
+        closeAllMultiselects(ms);
+        ms.classList.toggle('open', willOpen);
+        trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      });
+
+      panel.addEventListener('change', sync);
+
+      document.addEventListener('click', (e) => {
+        if (!ms.contains(e.target)) {
+          ms.classList.remove('open');
+          trigger.setAttribute('aria-expanded', 'false');
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          ms.classList.remove('open');
+          trigger.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      sync();
+    }
+
+    document.querySelectorAll('#settingsModal .ms').forEach(initMultiselect);
+  
+  </script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      var calendarEl = document.getElementById('calendar');
+
+      var calendar = new FullCalendar.Calendar(calendarEl, {
+        height: '80vh',
+        initialView: 'dayGridMonth',
+        headerToolbar: {
+          left: 'prev,next today',
+          center: 'title',
+          right: 'dayGridMonth,timeGridWeek,timeGridDay,listYear'
+        },
+        locale: 'fr',
+        navLinks: true,
+        editable: true,
+        selectable: true,
+        nowIndicator: true,
+
+        viewDidMount: function(info) {
+          if (info.view.type === 'timeGridWeek') {
+            calendar.setOption('eventStartEditable', false);
+          } else {
+            calendar.setOption('eventStartEditable', true);
+          }
+        },
+
+        eventContent: function(arg) {
+          let container = document.createElement('div');
+          container.style.display = 'flex';
+          container.style.alignItems = 'center';
+          container.style.justifyContent = 'space-between';
+          container.style.width = '100%';
+          container.style.gap = '4px';
+
+          let title = document.createElement('div');
+          title.innerText = arg.event.title;
+          title.style.flexGrow = '1';
+          title.style.whiteSpace = 'nowrap';
+          title.style.overflow = 'hidden';
+          title.style.textOverflow = 'ellipsis';
+
+          let joinBtn = document.createElement('a');
+          joinBtn.className = 'join-btn';
+          joinBtn.href = 'Intervenant-2-attente.html';
+          joinBtn.innerText = 'Rejoindre';
+          joinBtn.onclick = function(e) {
+            e.stopPropagation();
+          };
+
+          container.appendChild(title);
+          container.appendChild(joinBtn);
+
+          return { domNodes: [container] };
+        },
+
+        events: [
+          { title: 'Cours de Finance et Analyse longue', start: '2025-08-11T10:00:00', end: '2025-08-11T12:00:00', color: '#007aff' },
+          { title: 'Réunion Projet Locked', start: '2025-08-12T14:00:00', end: '2025-08-12T15:30:00', color: '#34c759' },
+          { title: 'Atelier Marketing Digital', start: '2025-08-13T09:00:00', end: '2025-08-13T11:00:00', color: '#ff9500' },
+          { title: 'Séance de Codage JavaScript', start: '2025-08-14T13:30:00', end: '2025-08-14T15:00:00', color: '#5856d6' },
+          { title: 'Cours d’Analyse Financière', start: '2025-08-15T08:30:00', end: '2025-08-15T10:30:00', color: '#ff2d55' },
+          { title: 'Session de Révision Comptabilité', start: '2025-08-16T10:00:00', end: '2025-08-16T12:00:00', color: '#5ac8fa' },
+          { title: 'Examen Mathématiques', start: '2025-08-18T09:00:00', end: '2025-08-18T11:00:00', color: '#ff3b30' },
+          { title: 'Cours de Statistiques', start: '2025-08-19T14:00:00', end: '2025-08-19T16:00:00', color: '#007aff' },
+          { title: 'Conférence Économie', start: '2025-08-20T10:00:00', end: '2025-08-20T12:00:00', color: '#34c759' }
+        ],
+
+        businessHours: { daysOfWeek: [1, 2, 3, 4, 5], startTime: '08:00', endTime: '18:00' },
+        slotMinTime: "06:00:00",
+        slotMaxTime: "22:00:00",
+        slotLaneClassNames: function (arg) {
+          let hour = arg.date.getHours();
+          if (hour < 8 || hour >= 18) return ['fc-nonworking-hour'];
+          return [];
+        }
+      });
+
+      calendar.render();
+    });
+  </script>
+</body>
+</html>
